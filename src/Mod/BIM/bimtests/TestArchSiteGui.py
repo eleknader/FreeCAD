@@ -70,6 +70,9 @@ class TestArchSiteGui(TestArchBaseGui.TestArchBaseGui):
         site = Arch.makeSite()
         self.document.recompute()
 
+        self.pump_gui_events()
+        site.ViewObject.SunTimeHour = 0.0
+
         # Save to a temporary file
         tf = tempfile.NamedTemporaryFile(delete=False, suffix=".FCStd")
         tf.close()
@@ -88,10 +91,11 @@ class TestArchSiteGui(TestArchBaseGui.TestArchBaseGui):
                         break
                 self.assertIsNotNone(found, "Site object not found after reopen")
 
-                # Ensure async GUI setup completes
+                # The saved hour used to change after openDocument returned.
                 self.pump_gui_events()
 
                 vobj = found.ViewObject
+                self.assertEqual(vobj.SunTimeHour, 0.0)
 
                 # 1. Verify that constraints have been reapplied by testing clamping behavior.
                 # Setting an out-of-bounds value should not raise an exception but

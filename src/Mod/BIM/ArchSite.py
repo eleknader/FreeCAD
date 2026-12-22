@@ -1480,6 +1480,7 @@ class _ViewProviderSite:
                 QT_TRANSLATE_NOOP("App::Property", "The hour of the day to show the sun position"),
                 locked=True,
             )
+            vobj.SunTimeHour = 12.0
         if not "ShowHourLabels" in pl:
             vobj.addProperty(
                 "App::PropertyBool",
@@ -1493,10 +1494,7 @@ class _ViewProviderSite:
             vobj.ShowHourLabels = True  # Show hour labels by default
 
     def restoreConstraints(self, vobj):
-        """Re-apply non-persistent property constraints after a file load.
-
-        It also handles new objects, where their value is 0.
-        """
+        """Set the date and time limits, which older files do not store."""
         try:
             pl = vobj.PropertiesList
         except ReferenceError:
@@ -1518,11 +1516,8 @@ class _ViewProviderSite:
             vobj.SunDateDay = (21, 1, 31, 1)  # Default to the 21st (solstice)
 
         if "SunTimeHour" in pl:
-            saved_hour = vobj.SunTimeHour if abs(vobj.SunTimeHour) > 1e-9 else 12.0
-            vobj.SunTimeHour = (saved_hour, 0.0, 23.5, 0.5)
-        else:
-            # Use 23.5 to avoid issues with hour 24
-            vobj.SunTimeHour = (12.0, 0.0, 23.5, 0.5)  # Default to noon
+            # Zero is midnight. Only a new property needs the default hour.
+            vobj.SunTimeHour = (vobj.SunTimeHour, 0.0, 23.5, 0.5)
 
     def getIcon(self):
         """Return the path to the appropriate icon.
