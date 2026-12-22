@@ -28,6 +28,7 @@ selection and restoration between commands.
 
 from contextlib import ExitStack
 
+import Arch
 import FreeCAD as App
 import FreeCADGui
 from FreeCAD import Vector
@@ -106,6 +107,24 @@ class TestArchStructureGui(TestArchBaseGui.TestArchBaseGui):
         stack.callback(cmd.dents.form.close)
         stack.callback(cmd.taskbox().close)
         return cmd
+
+    def test_structure_rejects_buildings_and_levels_in_selection(self):
+        part = Arch.makeBuildingPart([self.document.addObject("Part::Box", "Box")])
+        selection = FreeCADGui.Selection
+        selection.addSelection(part)
+        command = _CommandStructure()
+        for container in (Arch.makeBuilding(), Arch.makeFloor()):
+            with self.subTest(container=container.IfcType):
+                selection.addSelection(container)
+                before = self.document.Objects
+                command.Activated()
+                selection.removeSelection(container)
+                self.assertEqual(self.document.Objects, before)
+                self.assertTrue(part.Visibility)
+                self.assertTrue(container.Visibility)
+
+        command.Activated()
+        self.assertEqual(self.document.Structure.Base, part)
 
     def test_beam_and_column_remember_separate_presets(self):
         self.printTestMessage("Beam and Column remember separate presets")

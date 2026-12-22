@@ -25,6 +25,7 @@ import os
 
 import FreeCAD
 import FreeCADGui
+import ArchCommands
 import ArchWindowPresets
 
 QT_TRANSLATE_NOOP = FreeCAD.Qt.QT_TRANSLATE_NOOP
@@ -83,7 +84,10 @@ class Arch_Window:
         self.wp = None
 
         # autobuild mode
-        if FreeCADGui.Selection.getSelectionEx():
+        if self.sel and ArchCommands.is_building_or_level(self.sel[0]):
+            # Let getPoint use the picked host instead of the selected container.
+            self.sel = []
+        if self.sel:
             FreeCADGui.draftToolBar.offUi()
             obj = self.sel[0]
             if hasattr(obj, "Shape"):

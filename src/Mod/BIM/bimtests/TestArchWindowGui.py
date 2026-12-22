@@ -20,15 +20,33 @@
 #                                                                              #
 ################################################################################
 
+from unittest.mock import patch
+
 import FreeCAD as App
+import FreeCADGui
 import Arch
 import ArchSectionPlane
 import ArchVRM
 import Draft
+from bimcommands.BimWindow import Arch_Window
 from bimtests import TestArchBaseGui
 
 
 class TestArchWindowGui(TestArchBaseGui.TestArchBaseGui):
+
+    def test_window_on_wall_with_level_selected(self):
+        wall = Arch.makeWall(length=4000, width=200, height=3000)
+        level = Arch.makeFloor([wall])
+        self.document.recompute()
+        FreeCADGui.Selection.addSelection(level)
+
+        command = Arch_Window()
+        with patch.object(FreeCADGui, "Snapper", create=True):
+            command.Activated()
+            self.assertIsNone(self.document.getObject("Window"))
+            command.getPoint(App.Vector(-1000, 0, 500), wall)
+        self.assertEqual(self.document.Window.Hosts, [wall])
+        self.assertTrue(level.Visibility)
 
     def test_change_window_opening(self):
         """Tests if changes to a window opening touches the window's chain of hosts"""

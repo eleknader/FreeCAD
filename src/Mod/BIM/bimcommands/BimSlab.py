@@ -23,6 +23,8 @@
 
 import FreeCAD
 import FreeCADGui
+import ArchCommands
+from draftutils.messages import _wrn
 
 QT_TRANSLATE_NOOP = FreeCAD.Qt.QT_TRANSLATE_NOOP
 translate = FreeCAD.Qt.translate
@@ -73,7 +75,9 @@ class BIM_Slab:
         if obj is None:
             sel = FreeCADGui.Selection.getSelection()
             obj = sel[0] if len(sel) == 1 else None
-        if obj:
+        if ArchCommands.is_building_or_level(obj):
+            _wrn(translate("BIM", "Select a planar object"))
+        elif obj:
             FreeCADGui.addModule("Arch")
             FreeCADGui.addModule("Draft")
             FreeCAD.ActiveDocument.openTransaction("Create Slab")

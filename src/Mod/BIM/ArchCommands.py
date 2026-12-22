@@ -72,6 +72,11 @@ def is_type_or_link(obj, type_name):
     return Draft.getType(target) == type_name
 
 
+def is_building_or_level(obj):
+    """Distinguish buildings and levels from building parts used as physical components."""
+    return Draft.getType(obj) == "BuildingPart" and obj.IfcType in ("Building", "Building Storey")
+
+
 def getStringList(objects):
     """getStringList(objects): returns a string defining a list
     of objects"""

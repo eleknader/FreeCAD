@@ -145,6 +145,7 @@ if FreeCAD.GuiUp:
         insertion_point_offset,
         placement_hints,
     )
+    from draftutils.messages import _wrn
     from draftutils.translate import translate
 else:
     # \cond
@@ -322,6 +323,9 @@ class _CommandStructure:
                 FreeCADGui.runCommand("Arch_StructuralSystem")
                 return
             elif not (ax) and not (st):
+                if any(ArchCommands.is_building_or_level(obj) for obj in sel):
+                    _wrn(translate("Arch", "Deselect buildings and levels to add a beam or column"))
+                    return
                 self.doc.openTransaction(translate("Arch", "Create Structure"))
                 FreeCADGui.addModule("Arch")
                 for obj in sel:
