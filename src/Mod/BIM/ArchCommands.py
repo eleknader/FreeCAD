@@ -77,6 +77,11 @@ def is_building_or_level(obj):
     return Draft.getType(obj) == "BuildingPart" and obj.IfcType in ("Building", "Building Storey")
 
 
+def can_use_as_base(obj, doc):
+    """Commands look up the base by name in doc, even for picks inside external links."""
+    return obj.Document == doc and not is_building_or_level(obj)
+
+
 def getStringList(objects):
     """getStringList(objects): returns a string defining a list
     of objects"""

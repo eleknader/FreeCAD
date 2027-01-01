@@ -317,14 +317,12 @@ class _CommandStructure:
         self.precastvalues = None
         sel = FreeCADGui.Selection.getSelection()
         if sel:
-            st = Draft.getObjectsOfType(sel, "Structure")
-            ax = Draft.getObjectsOfType(sel, "Axis")
-            if ax:
+            if Draft.getObjectsOfType(sel, "Axis"):
                 FreeCADGui.runCommand("Arch_StructuralSystem")
                 return
-            elif not (ax) and not (st):
-                if any(ArchCommands.is_building_or_level(obj) for obj in sel):
-                    _wrn(translate("Arch", "Deselect buildings and levels to add a beam or column"))
+            if not Draft.getObjectsOfType(sel, "Structure"):
+                if not all(ArchCommands.can_use_as_base(obj, self.doc) for obj in sel):
+                    _wrn(translate("Arch", "Select profiles or components in the active document"))
                     return
                 self.doc.openTransaction(translate("Arch", "Create Structure"))
                 FreeCADGui.addModule("Arch")

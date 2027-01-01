@@ -67,6 +67,9 @@ class Arch_Window:
 
         self.doc = FreeCAD.ActiveDocument
         self.sel = FreeCADGui.Selection.getSelection()
+        if self.sel and not ArchCommands.can_use_as_base(self.sel[0], self.doc):
+            # Let getPoint use the picked host instead of overriding it with the selection.
+            self.sel = []
         self.wparams = ["Width", "Height", "H1", "H2", "H3", "W1", "W2", "O1", "O2"]
         if self.doormode:
             self.BasePresets = ArchWindowPresets.DoorPresets
@@ -84,9 +87,6 @@ class Arch_Window:
         self.wp = None
 
         # autobuild mode
-        if self.sel and ArchCommands.is_building_or_level(self.sel[0]):
-            # Let getPoint use the picked host instead of the selected container.
-            self.sel = []
         if self.sel:
             FreeCADGui.draftToolBar.offUi()
             obj = self.sel[0]

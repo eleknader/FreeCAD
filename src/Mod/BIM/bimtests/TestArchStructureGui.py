@@ -36,6 +36,7 @@ import WorkingPlane
 from draftguitools import gui_trackers as DraftTrackers
 from ArchPrecast import _DentsTaskPanel, _PrecastTaskPanel
 from ArchStructure import _CommandStructure, StructureMode, ShapeKind, InsertionPointCycler
+from bimcommands.BimSlab import BIM_Slab
 from bimtests import TestArchBaseGui
 
 
@@ -118,13 +119,31 @@ class TestArchStructureGui(TestArchBaseGui.TestArchBaseGui):
                 selection.addSelection(container)
                 before = self.document.Objects
                 command.Activated()
-                selection.removeSelection(container)
                 self.assertEqual(self.document.Objects, before)
+                self.assertEqual(selection.getSelection(), [part, container])
                 self.assertTrue(part.Visibility)
                 self.assertTrue(container.Visibility)
+            selection.removeSelection(container)
 
         command.Activated()
         self.assertEqual(self.document.Structure.Base, part)
+
+    def test_slab_rejects_level_and_same_named_external_part(self):
+        external_part = Arch.makeBuildingPart()
+        doc = App.newDocument()
+        self.addCleanup(App.closeDocument, doc.Name)
+        level = Arch.makeFloor()
+        self.assertEqual(external_part.Name, level.Name)
+
+        command = BIM_Slab()
+        for obj in (external_part, level):
+            command.proceed(obj)
+            self.assertEqual(doc.Objects, [level])
+            self.assertTrue(level.Visibility)
+
+        part = Arch.makeBuildingPart([doc.addObject("Part::Box", "Box")])
+        command.proceed(part)
+        self.assertEqual(doc.Structure.Base, part)
 
     def test_beam_and_column_remember_separate_presets(self):
         self.printTestMessage("Beam and Column remember separate presets")

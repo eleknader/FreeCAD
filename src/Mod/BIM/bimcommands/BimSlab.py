@@ -75,7 +75,7 @@ class BIM_Slab:
         if obj is None:
             sel = FreeCADGui.Selection.getSelection()
             obj = sel[0] if len(sel) == 1 else None
-        if ArchCommands.is_building_or_level(obj):
+        if obj and not ArchCommands.can_use_as_base(obj, FreeCAD.ActiveDocument):
             _wrn(translate("BIM", "Select a planar object"))
         elif obj:
             FreeCADGui.addModule("Arch")
