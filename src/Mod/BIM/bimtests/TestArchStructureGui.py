@@ -29,6 +29,7 @@ selection and restoration between commands.
 from contextlib import ExitStack
 
 import Arch
+import Draft
 import FreeCAD as App
 import FreeCADGui
 from FreeCAD import Vector
@@ -109,13 +110,22 @@ class TestArchStructureGui(TestArchBaseGui.TestArchBaseGui):
         stack.callback(cmd.taskbox().close)
         return cmd
 
-    def test_structure_rejects_buildings_and_levels_in_selection(self):
+    def test_structure_rejects_containers_in_selection(self):
         part = Arch.makeBuildingPart([self.document.addObject("Part::Box", "Box")])
+        containers = (
+            Arch.makeBuilding(),
+            Arch.makeFloor(),
+            Arch.makeSite(),
+            Arch.makeSpace(),
+            Arch.make2DDrawing(),
+            self.document.addObject("App::DocumentObjectGroup", "Group"),
+            Draft.make_layer(),
+        )
         selection = FreeCADGui.Selection
         selection.addSelection(part)
         command = _CommandStructure()
-        for container in (Arch.makeBuilding(), Arch.makeFloor()):
-            with self.subTest(container=container.IfcType):
+        for container in containers:
+            with self.subTest(container=container.Name):
                 selection.addSelection(container)
                 before = self.document.Objects
                 command.Activated()
@@ -144,6 +154,23 @@ class TestArchStructureGui(TestArchBaseGui.TestArchBaseGui):
         part = Arch.makeBuildingPart([doc.addObject("Part::Box", "Box")])
         command.proceed(part)
         self.assertEqual(doc.Structure.Base, part)
+
+    def test_slab_checks_linked_role_but_keeps_the_instance(self):
+        part = Arch.makeBuildingPart([self.document.addObject("Part::Box", "Box")])
+        part.IfcType = "Space"
+        link = self.document.addObject("App::Link", "Link")
+        link.LinkedObject = part
+        self.document.recompute()
+
+        command = BIM_Slab()
+        command.proceed(link)
+        self.assertIsNone(self.document.getObject("Structure"))
+        self.assertTrue(link.Visibility)
+
+        part.IfcType = "Element Assembly"
+        self.document.recompute()
+        command.proceed(link)
+        self.assertEqual(self.document.Structure.Base, link)
 
     def test_beam_and_column_remember_separate_presets(self):
         self.printTestMessage("Beam and Column remember separate presets")

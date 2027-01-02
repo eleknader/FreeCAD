@@ -32,6 +32,7 @@ __url__ = "https://www.freecad.org"
 
 import FreeCAD
 import ArchComponent
+import ArchIFC
 import Draft
 import DraftVecUtils
 
@@ -72,14 +73,34 @@ def is_type_or_link(obj, type_name):
     return Draft.getType(target) == type_name
 
 
-def is_building_or_level(obj):
-    """Distinguish buildings and levels from building parts used as physical components."""
-    return Draft.getType(obj) == "BuildingPart" and obj.IfcType in ("Building", "Building Storey")
-
-
 def can_use_as_base(obj, doc):
-    """Commands look up the base by name in doc, even for picks inside external links."""
-    return obj.Document == doc and not is_building_or_level(obj)
+    """Return whether a command can use the selected object as a component's Base."""
+    # Commands look up the selected instance by name, even for picks inside external links.
+    if obj.Document != doc:
+        return False
+
+    target = obj.getLinkedObject()
+    kind = Draft.getType(target)
+    if kind in ("Layer", "LayerContainer"):
+        return False
+    # Building parts can represent both spatial containers and physical assemblies.
+    if kind != "BuildingPart" and is_group(target):
+        return False
+
+    if not isinstance(getattr(target, "Proxy", None), ArchIFC.IfcProduct):
+        return True
+
+    # The saved role can belong to a different IFC schema than the current preference.
+    return target.IfcType not in (
+        "Building",
+        "Building Storey",
+        "Site",
+        "Space",
+        "Spatial Zone",
+        "External Spatial Element",
+        "Annotation",
+        "Virtual Element",
+    )
 
 
 def getStringList(objects):
